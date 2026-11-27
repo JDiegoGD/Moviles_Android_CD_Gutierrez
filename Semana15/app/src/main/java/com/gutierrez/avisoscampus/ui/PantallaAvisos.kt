@@ -104,7 +104,7 @@ fun PantallaAvisos(vm: AvisosViewModel, modifier: Modifier = Modifier) {
             }
 
             TarjetaSeccion("Avisos") {
-                Button(onClick = { /* TODO Paso 3 */ }) {
+                Button(onClick = { vm.avisarAhora() }) {
                     Text("Mostrar aviso")
                 }
             }
