@@ -12,7 +12,9 @@ import android.annotation.SuppressLint
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.gutierrez.avisoscampus.R
-
+import android.app.PendingIntent
+import android.content.Intent
+import com.gutierrez.avisoscampus.MainActivity
 object Notificador {
     const val CANAL = "avisos"
 
@@ -40,11 +42,21 @@ object Notificador {
     fun mostrar(context: Context, aviso: Aviso): Boolean {
         if (!tienePermiso(context)) return false
 
+        // NUEVO: qué pasa al tocar la notificación
+        val intent = Intent(context, MainActivity::class.java)
+        val pendiente = PendingIntent.getActivity(
+            context,
+            0,
+            intent,
+            PendingIntent.FLAG_IMMUTABLE
+        )
+
         val notificacion = NotificationCompat.Builder(context, CANAL)
             .setSmallIcon(R.drawable.ic_notificacion)
             .setContentTitle(aviso.titulo)
             .setContentText(aviso.texto)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setContentIntent(pendiente)   // NUEVO
             .setAutoCancel(true)
             .build()
 
