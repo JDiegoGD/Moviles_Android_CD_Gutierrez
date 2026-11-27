@@ -1,5 +1,9 @@
 package com.gutierrez.avisoscampus.ui
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -20,11 +24,15 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.gutierrez.avisoscampus.model.PermisoUi
 import com.gutierrez.avisoscampus.notificacion.Notificador
 import com.gutierrez.avisoscampus.viewmodel.AvisosViewModel
 
@@ -32,6 +40,18 @@ import com.gutierrez.avisoscampus.viewmodel.AvisosViewModel
 @Composable
 fun PantallaAvisos(vm: AvisosViewModel, modifier: Modifier = Modifier) {
     val contexto = LocalContext.current
+    val permiso by vm.permiso.collectAsState()
+
+    val lanzador = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { concedido ->
+        vm.permisoRespondido(concedido)
+    }
+
+    // Si el permiso ya estaba concedido, se refleja al abrir la pantalla
+    LaunchedEffect(Unit) {
+        if (Notificador.tienePermiso(contexto)) vm.permisoRespondido(true)
+    }
 
     // La pantalla (que sí tiene Context) atiende los eventos del ViewModel
     LaunchedEffect(Unit) {
@@ -39,6 +59,12 @@ fun PantallaAvisos(vm: AvisosViewModel, modifier: Modifier = Modifier) {
             val mostrado = Notificador.mostrar(contexto, aviso)
             // TODO Paso 8: si no se mostró, avisar al ViewModel
         }
+    }
+
+    val (textoPermiso, colorPermiso) = when (permiso) {
+        PermisoUi.SinPedir -> "Sin pedir" to Color.Gray
+        PermisoUi.Concedido -> "Permitido" to Color(0xFF2E7D32)
+        PermisoUi.Denegado -> "Denegado" to Color(0xFFC62828)
     }
 
     Scaffold(
@@ -61,8 +87,18 @@ fun PantallaAvisos(vm: AvisosViewModel, modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             TarjetaSeccion("Permiso de notificaciones") {
-                Text("Sin pedir", color = Color.Gray) // TODO Paso 2: según vm.permiso
-                Button(onClick = { /* TODO Paso 2 */ }) {
+                Text(
+                    text = textoPermiso,
+                    color = colorPermiso,
+                    fontWeight = FontWeight.Bold
+                )
+                Button(onClick = {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        lanzador.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        vm.permisoRespondido(true)
+                    }
+                }) {
                     Text("Permitir notificaciones")
                 }
             }
