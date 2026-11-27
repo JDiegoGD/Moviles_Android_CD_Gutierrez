@@ -47,6 +47,7 @@ fun PantallaAvisos(vm: AvisosViewModel, modifier: Modifier = Modifier) {
     val contexto = LocalContext.current
     val permiso by vm.permiso.collectAsState()
     val faltan by vm.faltan.collectAsState()
+    val avisos by vm.avisos.collectAsState()
 
     val lanzador = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -166,7 +167,7 @@ fun PantallaAvisos(vm: AvisosViewModel, modifier: Modifier = Modifier) {
             }
 
             TarjetaSeccion("Historial") {
-                Text("Sin avisos todavía") // TODO Paso 7: HistorialAvisos(...)
+                HistorialAvisos(avisos)
             }
         }
     }
