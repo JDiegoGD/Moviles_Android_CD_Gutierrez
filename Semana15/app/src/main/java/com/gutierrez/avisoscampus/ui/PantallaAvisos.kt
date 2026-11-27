@@ -35,6 +35,11 @@ import androidx.compose.ui.unit.dp
 import com.gutierrez.avisoscampus.model.PermisoUi
 import com.gutierrez.avisoscampus.notificacion.Notificador
 import com.gutierrez.avisoscampus.viewmodel.AvisosViewModel
+import android.content.Intent
+import android.content.IntentFilter
+import androidx.compose.runtime.DisposableEffect
+import androidx.core.content.ContextCompat
+import com.gutierrez.avisoscampus.receiver.ModoAvionReceiver
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,6 +57,25 @@ fun PantallaAvisos(vm: AvisosViewModel, modifier: Modifier = Modifier) {
     // Si el permiso ya estaba concedido, se refleja al abrir la pantalla
     LaunchedEffect(Unit) {
         if (Notificador.tienePermiso(contexto)) vm.permisoRespondido(true)
+    }
+
+    val escuchando by vm.escuchandoAvion.collectAsState()
+
+    DisposableEffect(escuchando) {
+        if (escuchando) {
+            val receptor = ModoAvionReceiver { activo ->
+                vm.alCambiarModoAvion(activo)
+            }
+            ContextCompat.registerReceiver(
+                contexto,
+                receptor,
+                IntentFilter(Intent.ACTION_AIRPLANE_MODE_CHANGED),
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+            onDispose { contexto.unregisterReceiver(receptor) }
+        } else {
+            onDispose { }
+        }
     }
 
     // La pantalla (que sí tiene Context) atiende los eventos del ViewModel
@@ -133,7 +157,10 @@ fun PantallaAvisos(vm: AvisosViewModel, modifier: Modifier = Modifier) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Switch(checked = false, onCheckedChange = { /* TODO Paso 6 */ })
+                    Switch(
+                        checked = escuchando,
+                        onCheckedChange = { vm.cambiarEscucha(it) }
+                    )
                     Text("Escuchar el modo avión")
                 }
             }
