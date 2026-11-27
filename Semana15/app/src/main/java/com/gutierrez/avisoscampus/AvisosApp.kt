@@ -1,10 +1,11 @@
 package com.gutierrez.avisoscampus
 
 import android.app.Application
+import com.gutierrez.avisoscampus.notificacion.Notificador
 
 class AvisosApp : Application() {
     override fun onCreate() {
         super.onCreate()
-        // TODO Paso 1: Notificador.crearCanal(this)
+        Notificador.crearCanal(this)
     }
 }
