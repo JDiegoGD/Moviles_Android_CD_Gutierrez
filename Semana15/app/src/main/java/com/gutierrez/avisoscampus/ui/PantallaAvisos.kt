@@ -41,6 +41,7 @@ import com.gutierrez.avisoscampus.viewmodel.AvisosViewModel
 fun PantallaAvisos(vm: AvisosViewModel, modifier: Modifier = Modifier) {
     val contexto = LocalContext.current
     val permiso by vm.permiso.collectAsState()
+    val faltan by vm.faltan.collectAsState()
 
     val lanzador = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -111,13 +112,20 @@ fun PantallaAvisos(vm: AvisosViewModel, modifier: Modifier = Modifier) {
 
             TarjetaSeccion("Recordatorio") {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { /* TODO Paso 5 */ }) {
+                    Button(
+                        onClick = { vm.recordarEn() },
+                        enabled = faltan == null
+                    ) {
                         Text("Recordar en 10 s")
                     }
-                    OutlinedButton(onClick = { /* TODO Paso 5 */ }) {
+                    OutlinedButton(
+                        onClick = { vm.cancelarRecordatorio() },
+                        enabled = faltan != null
+                    ) {
                         Text("Cancelar")
                     }
                 }
+                faltan?.let { Text("Faltan $it s") }
             }
 
             TarjetaSeccion("Receptor de anuncios") {
