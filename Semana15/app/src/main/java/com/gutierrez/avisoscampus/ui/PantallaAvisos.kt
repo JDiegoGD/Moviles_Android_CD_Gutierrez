@@ -37,9 +37,11 @@ import com.gutierrez.avisoscampus.notificacion.Notificador
 import com.gutierrez.avisoscampus.viewmodel.AvisosViewModel
 import android.content.Intent
 import android.content.IntentFilter
+import androidx.compose.material3.CardDefaults
 import androidx.compose.runtime.DisposableEffect
 import androidx.core.content.ContextCompat
 import com.gutierrez.avisoscampus.receiver.ModoAvionReceiver
+import android.provider.Settings
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,6 +50,7 @@ fun PantallaAvisos(vm: AvisosViewModel, modifier: Modifier = Modifier) {
     val permiso by vm.permiso.collectAsState()
     val faltan by vm.faltan.collectAsState()
     val avisos by vm.avisos.collectAsState()
+    val mensaje by vm.mensaje.collectAsState()
 
     val lanzador = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -83,7 +86,7 @@ fun PantallaAvisos(vm: AvisosViewModel, modifier: Modifier = Modifier) {
     LaunchedEffect(Unit) {
         vm.eventos.collect { aviso ->
             val mostrado = Notificador.mostrar(contexto, aviso)
-            // TODO Paso 8: si no se mostró, avisar al ViewModel
+            if (!mostrado) vm.noSePudoMostrar()
         }
     }
 
@@ -128,6 +131,30 @@ fun PantallaAvisos(vm: AvisosViewModel, modifier: Modifier = Modifier) {
                     Text("Permitir notificaciones")
                 }
             }
+
+            mensaje?.let { texto ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(texto, color = MaterialTheme.colorScheme.onErrorContainer)
+                        Button(onClick = {
+                            val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .putExtra(Settings.EXTRA_APP_PACKAGE, contexto.packageName)
+                            contexto.startActivity(intent)
+                        }) {
+                            Text("Abrir ajustes")
+                        }
+                    }
+                }
+            }
+
 
             TarjetaSeccion("Avisos") {
                 Button(onClick = { vm.avisarAhora() }) {
